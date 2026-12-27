@@ -1,38 +1,49 @@
 `include "defines.v"
 
+// MEM/WB pipeline register (member B).
+// Carries both ALU result and load data; wb_stage selects the final value by wb_sel.
 module memwb_reg (
-    input  wire                     cpu_clk_50M,
-	input  wire                     cpu_rst_n,
+    input  wire                   cpu_clk_50M,
+    input  wire                   cpu_rst_n,
 
-	// 来自访存阶段的信息
-	input  wire [`REG_ADDR_BUS  ]   mem_wa,
-	input  wire                     mem_wreg,
-	input  wire [`REG_BUS       ] 	mem_dreg,
-	input  wire [`INST_ADDR_BUS]   mem_debug_wb_pc, // 供调试使用的PC值，上板测试时务必删除该信号
+    // from MEM stage
+    input  wire                   mem_valid,
+    input  wire [`INST_ADDR_BUS]  mem_pc,
+    input  wire [`REG_BUS]        mem_alu_result,
+    input  wire [`REG_BUS]        mem_load_data,
+    input  wire [`REG_ADDR_BUS]   mem_rd,
+    input  wire                   mem_reg_write,
+    input  wire                   mem_wb_sel,
 
-	// 送至写回阶段的信息 
-	output reg  [`REG_ADDR_BUS  ]   wb_wa,
-	output reg                      wb_wreg,
-	output reg  [`REG_BUS       ]   wb_dreg,
-	
-	output reg  [`INST_ADDR_BUS]    wb_debug_wb_pc  // 供调试使用的PC值，上板测试时务必删除该信号
-    );
+    // to WB stage
+    output reg                    wb_valid,
+    output reg  [`INST_ADDR_BUS]  wb_pc,
+    output reg  [`REG_BUS]        wb_alu_result,
+    output reg  [`REG_BUS]        wb_load_data,
+    output reg  [`REG_ADDR_BUS]   wb_rd,
+    output reg                    wb_reg_write,
+    output reg                    wb_wb_sel
+);
 
     always @(posedge cpu_clk_50M) begin
-		// 复位的时候将送至写回阶段的信息清0
-		if (cpu_rst_n == `RST_ENABLE) begin
-			wb_wa                 <= `REG_NOP;
-			wb_wreg               <= `WRITE_DISABLE;
-			wb_dreg               <= `ZERO_WORD;
-			wb_debug_wb_pc        <= `PC_INIT;   // 上板测试时务必删除该语句
-		end
-		// 将来自访存阶段的信息寄存并送至写回阶段
-		else begin
-			wb_wa 	              <= mem_wa;
-			wb_wreg               <= mem_wreg;
-			wb_dreg               <= mem_dreg;
-			wb_debug_wb_pc        <= mem_debug_wb_pc;   // 上板测试时务必删除该语句
-		end
-	end
+        if (cpu_rst_n == `RST_ENABLE) begin
+            wb_valid       <= 1'b0;
+            wb_pc          <= `PC_INIT;
+            wb_alu_result  <= `ZERO_WORD;
+            wb_load_data   <= `ZERO_WORD;
+            wb_rd          <= `REG_NOP;
+            wb_reg_write   <= `WRITE_DISABLE;
+            wb_wb_sel      <= `WB_SEL_ALU;
+        end
+        else begin
+            wb_valid       <= mem_valid;
+            wb_pc          <= mem_pc;
+            wb_alu_result  <= mem_alu_result;
+            wb_load_data   <= mem_load_data;
+            wb_rd          <= mem_rd;
+            wb_reg_write   <= mem_reg_write;
+            wb_wb_sel      <= mem_wb_sel;
+        end
+    end
 
 endmodule

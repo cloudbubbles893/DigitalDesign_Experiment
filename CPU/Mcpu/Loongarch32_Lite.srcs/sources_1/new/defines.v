@@ -23,6 +23,14 @@
 `define BSEL_BUS        3 : 0               // 数据存储器字节选择信号宽度
 `define PC_INIT         32'h80000000        // PC初始值
 
+/*------------------- MEM / WB ---------------*/
+`define MEM_WIDTH_BUS   1:0                 // memory access width
+`define MEM_WIDTH_NONE  2'b00               // no memory access
+`define MEM_WIDTH_BYTE  2'b01               // byte (ld.b / st.b)
+`define MEM_WIDTH_WORD  2'b10               // word (ld.w / st.w)
+`define WB_SEL_ALU      1'b0                // writeback from ALU result
+`define WB_SEL_MEM      1'b1                // writeback from load data
+
 /*------------------- 指令字参数 -------------------*/
 `define INST_ADDR_BUS   31: 0               // 指令的地址宽度
 `define INST_BUS        31: 0               // 指令的数据宽度
@@ -55,6 +63,24 @@
 `define LoongArch32_ST_B            8'h98 
 `define LoongArch32_ST_W            8'h9A 
 `define LoongArch32_PCADDU12I       8'h9B  
+
+// additional aluop codes for lab4 (member B added; registered as public change)
+`define LoongArch32_AND             8'h1F 
+`define LoongArch32_SUB_W           8'h20 
+`define LoongArch32_NOR             8'h21 
+`define LoongArch32_SLTUI           8'h24 
+`define LoongArch32_SLTI            8'h25 
+`define LoongArch32_SRA_W           8'h13 
+`define LoongArch32_SRAI_W          8'h15 
+`define LoongArch32_SRLI_W          8'h16 
+// sll.w reuses `LoongArch32_SLL (8'h11); load/store address uses ADD_W/ADDI_W
+// branch comparison is resolved by A in ID; these codes are reserved for A:
+`define LoongArch32_BEQ             8'h30 
+`define LoongArch32_BNE             8'h31 
+`define LoongArch32_BGEU            8'h32 
+`define LoongArch32_BLT             8'h33 
+`define LoongArch32_BGE             8'h34 
+`define LoongArch32_BLTU            8'h35 
 
 /*------------------- 通用寄存器堆参数 -------------------*/
 `define REG_BUS         31: 0               // 寄存器数据宽度
